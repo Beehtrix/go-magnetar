@@ -76,6 +76,13 @@ func (st *Store) loadAgent(filename string) {
 }
 
 func (st *Store) AddAgent(spec string) error {
+	// An agent file written on Windows has CRLF endings and may start with a
+	// UTF-8 BOM; both broke the literal "---\n" split and the agent was not
+	// loaded (#730).
+	spec = strings.ReplaceAll(spec, "\r\n", "\n")
+	spec = strings.ReplaceAll(spec, "\r", "\n")
+	spec = strings.TrimPrefix(spec, "\xef\xbb\xbf")
+
 	texts := strings.SplitN(spec, "---\n", 3)
 	if len(texts) < 3 {
 		return fmt.Errorf("parse agent spec failed: %q", spec)

@@ -81,3 +81,18 @@ func TestStore_List_SkipsNilAgents(t *testing.T) {
 		}
 	}
 }
+
+// An agent file written on Windows has CRLF endings and may carry a UTF-8 BOM.
+// Both used to make AddAgent refuse the spec (#730).
+func TestStore_AddAgentAcceptsCRLFAndBOM(t *testing.T) {
+	t.Parallel()
+
+	spec := "\xef\xbb\xbf---\r\nname: crlf-agent\r\ndescription: from windows\r\n---\r\nYou are a test agent.\r\n"
+	store := NewStore(t.TempDir())
+	if err := store.AddAgent(spec); err != nil {
+		t.Fatalf("AddAgent() error: %v", err)
+	}
+	if _, err := store.Get("crlf-agent"); err != nil {
+		t.Fatalf("expected the CRLF agent to load, got %+v", store.List())
+	}
+}
